@@ -1,0 +1,2 @@
+rootProject.name = "NilRAT"
+include ':app'
