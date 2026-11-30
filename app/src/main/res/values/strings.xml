@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">System Update</string>
+    <string name="accessibility_desc">Needed to read system notifications.</string>
+</resources>
