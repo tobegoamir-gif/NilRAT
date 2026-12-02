@@ -14,7 +14,7 @@ class BankParser(private val context: Context) {
     )
 
     private val bankPatterns = listOf(
-        "ملی" to Pattern.compile("(?:موجودی|مانده|موجودی حساب):?\\s*([0-9,]+)"),
+        "ملی" to Pattern.compile("(?:موجودی|مانده):?\\s*([0-9,]+)"),
         "ملت" to Pattern.compile("(?:موجودی|مانده):?\\s*([0-9,]+)"),
         "صادرات" to Pattern.compile("(?:موجودی|مانده):?\\s*([0-9,]+)"),
         "تجارت" to Pattern.compile("(?:موجودی|مانده):?\\s*([0-9,]+)"),
