@@ -21,7 +21,7 @@ class OnlineManager(private val context: Context) {
 
     fun getOnline(): List<String> {
         val now = System.currentTimeMillis()
-        return devices.filter { (now - it.value) < 180000 }.keys.toList() // 3 دقیقه
+        return devices.filter { (now - it.value) < 180000 }.keys.toList()
     }
 
     fun getOffline(): List<String> {
