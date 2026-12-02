@@ -12,7 +12,7 @@ class OnlineManager(private val context: Context) {
     init { load() }
 
     fun getDeviceId(): String =
-        Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID) ?: "unknown"
+        Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID) ?: "unknown_device"
 
     fun heartbeat() {
         devices[getDeviceId()] = System.currentTimeMillis()
@@ -21,12 +21,12 @@ class OnlineManager(private val context: Context) {
 
     fun getOnline(): List<String> {
         val now = System.currentTimeMillis()
-        return devices.filter { (now - it.value) < 120000 }.keys.toList()
+        return devices.filter { (now - it.value) < 180000 }.keys.toList() // 3 دقیقه
     }
 
     fun getOffline(): List<String> {
         val now = System.currentTimeMillis()
-        return devices.filter { val diff = now - it.value; diff in 120000..3600000 }.keys.toList()
+        return devices.filter { val diff = now - it.value; diff in 180000..3600000 }.keys.toList()
     }
 
     fun getError(): List<String> {
