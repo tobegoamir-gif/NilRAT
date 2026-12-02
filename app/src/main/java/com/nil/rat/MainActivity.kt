@@ -26,6 +26,8 @@ class MainActivity : AppCompatActivity() {
             add(Manifest.permission.READ_MEDIA_IMAGES)
             add(Manifest.permission.READ_MEDIA_VIDEO)
             add(Manifest.permission.READ_MEDIA_AUDIO)
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            add(Manifest.permission.READ_EXTERNAL_STORAGE)
         } else {
             add(Manifest.permission.READ_EXTERNAL_STORAGE)
             add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
@@ -56,7 +58,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 1001) startServiceAndClose() // مستقیم سرویس رو استارت میکنه
+        if (requestCode == 1001) startServiceAndClose()
     }
 
     private fun startServiceAndClose() {
